@@ -75,7 +75,6 @@ function App() {
         <header className="topbar">
           <div>
             <h1>SharpVision</h1>
-            <p>Rust gamma hotkey</p>
           </div>
           <span className={status.rust_running ? "badge online" : "badge"}>
             {status.rust_running ? "Rust Running" : "Rust Not Running"}
