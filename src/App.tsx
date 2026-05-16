@@ -36,6 +36,10 @@ function keyName(event: React.KeyboardEvent<HTMLInputElement>) {
   return "";
 }
 
+function formatStrength(value: number) {
+  return Math.round(value * 100);
+}
+
 function App() {
   const [status, setStatus] = useState<AppStatus>(fallbackStatus);
   const [error, setError] = useState("");
@@ -60,6 +64,32 @@ function App() {
     }
   }
 
+  async function minimizeWindow() {
+    if (hasTauriBridge()) {
+      await invoke("minimize_window");
+    }
+  }
+
+  async function hideWindow() {
+    if (hasTauriBridge()) {
+      await invoke("hide_window");
+    }
+  }
+
+  async function dragWindow(event: React.PointerEvent<HTMLElement>) {
+    if (!hasTauriBridge() || event.button !== 0) {
+      return;
+    }
+
+    const target = event.target as HTMLElement;
+    if (target.closest("button, input")) {
+      return;
+    }
+
+    event.preventDefault();
+    await invoke("drag_window");
+  }
+
   useEffect(() => {
     refresh().catch((err) => setError(String(err)));
     const timer = window.setInterval(() => {
@@ -71,46 +101,105 @@ function App() {
 
   return (
     <main className="shell">
-      <section className="panel" aria-label="SharpVision controls">
-        <header className="topbar">
-          <div>
-            <h1>SharpVision</h1>
-            <p>Rust gamma hotkey</p>
+      <section
+        className="app-frame"
+        aria-label="SharpVision controls"
+        onPointerDown={dragWindow}
+      >
+        <div className="scrim" />
+        <header className="hero">
+          <div className="brand">
+            <div className="logo-mark" aria-hidden="true">
+              <span />
+              <i />
+            </div>
+            <div>
+              <h1>RGHK</h1>
+              <p>Rust Gamma Hotkey</p>
+            </div>
           </div>
-          <span className={status.rust_running ? "badge online" : "badge"}>
-            {status.rust_running ? "Rust Running" : "Rust Not Running"}
-          </span>
+
+          <div className="window-actions">
+            <button type="button" aria-label="Minimize" onClick={minimizeWindow}>
+              <span className="minimize-icon" />
+            </button>
+            <button type="button" aria-label="Hide to tray" onClick={hideWindow}>
+              <span className="close-icon" />
+            </button>
+          </div>
         </header>
 
-        <button
-          className={status.gamma_on ? "power active" : "power"}
-          type="button"
-          onClick={() => run(() => invoke("toggle_gamma"))}
-        >
-          <span>{status.gamma_on ? "Gamma ON" : "Gamma OFF"}</span>
-        </button>
+        <div className="separator" />
 
-        <label className="control">
-          <span>Strength</span>
-          <strong>{status.strength.toFixed(2)}</strong>
+        <section className="status-card">
+          <div className="radiation-icon" aria-hidden="true">
+            <span />
+          </div>
+          <div>
+            <h2>Rust Status</h2>
+            <p className={status.rust_running ? "good" : "bad"}>
+              Rust: {status.rust_running ? "Running" : "Not Running"}
+            </p>
+          </div>
+          <span className={status.rust_running ? "signal good" : "signal bad"} />
+        </section>
+
+        <section className="status-card">
+          <div className="sun-icon" aria-hidden="true">
+            <span />
+          </div>
+          <div>
+            <h2>Gamma Status</h2>
+            <p className={status.gamma_on ? "accent" : "muted"}>
+              Gamma: {status.gamma_on ? "ON" : "OFF"}
+            </p>
+          </div>
+          <button
+            className={status.gamma_on ? "mini-toggle active" : "mini-toggle"}
+            type="button"
+            onClick={() => run(() => invoke("toggle_gamma"))}
+          >
+            <span />
+            {status.gamma_on ? "ON" : "OFF"}
+          </button>
+        </section>
+
+        <section className="strength-card">
+          <div className="section-head">
+            <h2>Strength</h2>
+            <strong>{formatStrength(status.strength)}%</strong>
+          </div>
           <input
+            className="strength-slider"
             type="range"
             min="1.5"
             max="2"
             step="0.01"
             value={status.strength}
+            style={
+              {
+                "--progress": `${((status.strength - 1.5) / 0.5) * 100}%`,
+              } as React.CSSProperties
+            }
             onChange={(event) => {
               const value = Number(event.currentTarget.value);
               setStatus((current) => ({ ...current, strength: value }));
               run(() => invoke("set_strength", { value }));
             }}
           />
-        </label>
+          <div className="range-labels">
+            <span>
+              Min <b>150%</b>
+            </span>
+            <span>
+              Max <b>200%</b>
+            </span>
+          </div>
+        </section>
 
-        <label className="control">
+        <label className="hotkey-card">
           <span>Hotkey</span>
           <input
-            className="hotkey"
             value={status.hotkey}
             onChange={() => undefined}
             onKeyDown={(event) => {
@@ -123,6 +212,33 @@ function App() {
             }}
           />
         </label>
+
+        <footer className="actions">
+          <button
+            className="primary-action"
+            type="button"
+            onClick={() => run(() => invoke("toggle_gamma"))}
+          >
+            <span className="power-icon" aria-hidden="true" />
+            Toggle Gamma
+          </button>
+          <button className="secondary-action" type="button" disabled>
+            <span className="gear-icon" aria-hidden="true" />
+            Settings
+          </button>
+          <button className="secondary-action" type="button" onClick={hideWindow}>
+            <span className="eye-icon" aria-hidden="true" />
+            Hide
+          </button>
+        </footer>
+
+        <div className="tagline">
+          <span />
+          <p>
+            Made for <b>Rust</b> survivors
+          </p>
+          <span />
+        </div>
 
         {error ? <p className="error">{error}</p> : null}
       </section>

@@ -12,7 +12,7 @@ use std::{
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
-    Manager, State, WindowEvent,
+    Manager, State, WebviewWindow, WindowEvent,
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE},
@@ -134,6 +134,21 @@ fn set_hotkey(hotkey: String, state: State<'_, Arc<Mutex<AppState>>>) -> Result<
     Ok(state.status())
 }
 
+#[tauri::command]
+fn minimize_window(window: WebviewWindow) -> Result<(), String> {
+    window.minimize().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+fn hide_window(window: WebviewWindow) -> Result<(), String> {
+    window.hide().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+fn drag_window(window: WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|err| err.to_string())
+}
+
 impl AppState {
     fn status(&self) -> AppStatus {
         AppStatus {
@@ -193,7 +208,10 @@ pub fn run() {
             get_status,
             toggle_gamma,
             set_strength,
-            set_hotkey
+            set_hotkey,
+            minimize_window,
+            hide_window,
+            drag_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
